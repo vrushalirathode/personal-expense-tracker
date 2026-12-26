@@ -1,0 +1,133 @@
+{% extends 'tracker/base.html' %}
+
+{% block title %}Transactions | Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Transaction History</h3>
+        <p class="text-muted small mb-0">Search, filter, edit, or delete your income &amp; expenses</p>
+    </div>
+    <a href="{% url 'tracker:transaction_create' %}" class="btn btn-teal fw-semibold">
+        <i class="bi bi-plus-circle me-1"></i>Add Transaction
+    </a>
+</div>
+
+<div class="card card-modern p-3 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Search</label>
+            <input type="text" name="search" value="{{ filters.search }}" class="form-control form-control-sm" placeholder="Note or category...">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Type</label>
+            <select name="transaction_type" class="form-select form-select-sm">
+                <option value="">All</option>
+                <option value="income" {% if filters.transaction_type == 'income' %}selected{% endif %}>Income</option>
+                <option value="expense" {% if filters.transaction_type == 'expense' %}selected{% endif %}>Expense</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">Category</label>
+            <select name="category" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for cat in all_categories %}
+                    <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">From Date</label>
+            <input type="date" name="start_date" value="{{ filters.start_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold mb-1">To Date</label>
+            <input type="date" name="end_date" value="{{ filters.end_date }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm w-100" title="Filter">
+                <i class="bi bi-funnel"></i>
+            </button>
+            <a href="{% url 'tracker:transaction_list' %}" class="btn btn-outline-secondary btn-sm" title="Reset">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card card-modern p-3 border-start border-success border-4">
+            <div class="text-muted small">Filtered Income</div>
+            <div class="fs-5 fw-bold text-success">Rs. {{ filtered_income|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-modern p-3 border-start border-danger border-4">
+            <div class="text-muted small">Filtered Expense</div>
+            <div class="fs-5 fw-bold text-danger">Rs. {{ filtered_expense|floatformat:2 }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-modern p-3 border-start border-primary border-4">
+            <div class="text-muted small">Net Filtered Balance</div>
+            <div class="fs-5 fw-bold text-primary">Rs. {{ filtered_balance|floatformat:2 }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th class="text-end">Amount</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in transactions %}
+                <tr>
+                    <td>{{ tx.date|date:"d M Y" }}</td>
+                    <td>
+                        {% if tx.transaction_type == 'income' %}
+                            <span class="badge bg-success-subtle text-success">Income</span>
+                        {% else %}
+                            <span class="badge bg-danger-subtle text-danger">Expense</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">{{ tx.category }}</td>
+                    <td class="text-muted">{{ tx.description|default:"-" }}</td>
+                    <td class="text-end fw-bold {% if tx.transaction_type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                        {% if tx.transaction_type == 'income' %}+{% else %}-{% endif %} Rs. {{ tx.amount|floatformat:2 }}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'tracker:transaction_edit' tx.pk %}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        <form method="post" action="{% url 'tracker:transaction_delete' tx.pk %}" class="d-inline"
+                              onsubmit="return confirm('Delete this transaction?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                        No transactions found. Click <strong>Add Transaction</strong> to record your first entry!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

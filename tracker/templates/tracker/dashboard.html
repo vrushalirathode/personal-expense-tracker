@@ -1,0 +1,199 @@
+{% extends 'tracker/base.html' %}
+
+{% block title %}Dashboard | Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-0">Financial Dashboard</h3>
+        <p class="text-muted small mb-0">Overview for {{ monthly.month_name }} {{ selected_year }}</p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <form method="get" class="d-flex gap-2">
+            <select name="month" class="form-select form-select-sm">
+                {% for m_num, m_name in month_choices %}
+                    <option value="{{ m_num }}" {% if selected_month == m_num %}selected{% endif %}>{{ m_name }}</option>
+                {% endfor %}
+            </select>
+            <select name="year" class="form-select form-select-sm">
+                {% for y in year_choices %}
+                    <option value="{{ y }}" {% if selected_year == y %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Go</button>
+        </form>
+        <a href="{% url 'tracker:transaction_create' %}" class="btn btn-teal btn-sm fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i>Add Transaction
+        </a>
+    </div>
+</div>
+
+{% if monthly.is_over_budget %}
+<div class="alert alert-danger d-flex align-items-center shadow-sm" role="alert">
+    <i class="bi bi-exclamation-triangle-fill fs-5 me-2"></i>
+    <div>
+        <strong>Budget Exceeded!</strong> You have spent Rs. {{ monthly.total_expense|floatformat:2 }} out of your Rs. {{ monthly.budget_amount|floatformat:2 }} budget.
+    </div>
+</div>
+{% elif monthly.is_near_budget %}
+<div class="alert alert-warning d-flex align-items-center shadow-sm" role="alert">
+    <i class="bi bi-exclamation-circle-fill fs-5 me-2"></i>
+    <div>
+        <strong>Heads up!</strong> You have used {{ monthly.budget_used_percent }}% of your monthly budget.
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Monthly Income</div>
+                    <div class="fs-4 fw-bold text-success mt-1">Rs. {{ monthly.total_income|floatformat:2 }}</div>
+                </div>
+                <div class="stat-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-arrow-down-left-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Monthly Expense</div>
+                    <div class="fs-4 fw-bold text-danger mt-1">Rs. {{ monthly.total_expense|floatformat:2 }}</div>
+                </div>
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-arrow-up-right-circle"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small">Remaining Balance</div>
+                    <div class="fs-4 fw-bold {% if monthly.remaining_balance >= 0 %}text-primary{% else %}text-danger{% endif %} mt-1">
+                        Rs. {{ monthly.remaining_balance|floatformat:2 }}
+                    </div>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                    <div class="text-muted small">Monthly Budget</div>
+                    {% if monthly.has_budget %}
+                        <div class="fs-5 fw-bold mt-1">Rs. {{ monthly.budget_amount|floatformat:2 }}</div>
+                    {% else %}
+                        <div class="small fw-semibold text-muted mt-1">Not set yet</div>
+                    {% endif %}
+                </div>
+                <a href="{% url 'tracker:budget_manage' %}" class="btn btn-outline-secondary btn-sm">Set</a>
+            </div>
+            {% if monthly.has_budget %}
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar {% if monthly.is_over_budget %}bg-danger{% elif monthly.is_near_budget %}bg-warning{% else %}bg-success{% endif %}"
+                         style="width: {{ progress_width }}%;"></div>
+                </div>
+                <div class="small text-muted mt-1">{{ monthly.budget_used_percent }}% used</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card card-modern p-4 h-100">
+            <h5 class="fw-bold mb-3">{{ selected_year }} Income vs Expense Trend</h5>
+            <canvas id="monthlyTrendChart" height="140"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card card-modern p-4 h-100">
+            <h5 class="fw-bold mb-3">{{ monthly.month_name }} Expenses by Category</h5>
+            {% if category_labels %}
+                <canvas id="categoryDoughnutChart" height="190"></canvas>
+            {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-pie-chart fs-1 d-block mb-2"></i>
+                    No expenses recorded for {{ monthly.month_name }} {{ selected_year }} yet.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card card-modern p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Transactions</h5>
+        <a href="{% url 'tracker:transaction_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in recent_transactions %}
+                <tr>
+                    <td>{{ tx.date|date:"d M Y" }}</td>
+                    <td>
+                        <span class="badge {% if tx.transaction_type == 'income' %}bg-success-subtle text-success{% else %}bg-danger-subtle text-danger{% endif %}">
+                            {{ tx.transaction_type|capfirst }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ tx.category }}</td>
+                    <td class="text-muted">{{ tx.description|default:"-" }}</td>
+                    <td class="text-end fw-bold {% if tx.transaction_type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                        {% if tx.transaction_type == 'income' %}+{% else %}-{% endif %} Rs. {{ tx.amount|floatformat:2 }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">No transactions yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{ trend_labels|json_script:"trend-labels-data" }}
+{{ trend_incomes|json_script:"trend-incomes-data" }}
+{{ trend_expenses|json_script:"trend-expenses-data" }}
+{{ category_labels|json_script:"cat-labels-data" }}
+{{ category_amounts|json_script:"cat-amounts-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const trendLabels = JSON.parse(document.getElementById('trend-labels-data').textContent);
+    const trendIncomes = JSON.parse(document.getElementById('trend-incomes-data').textContent);
+    const trendExpenses = JSON.parse(document.getElementById('trend-expenses-data').textContent);
+    renderMonthlyTrendChart('monthlyTrendChart', trendLabels, trendIncomes, trendExpenses);
+
+    const catLabels = JSON.parse(document.getElementById('cat-labels-data').textContent);
+    const catAmounts = JSON.parse(document.getElementById('cat-amounts-data').textContent);
+    renderCategoryChart('categoryDoughnutChart', catLabels, catAmounts);
+});
+</script>
+{% endblock %}

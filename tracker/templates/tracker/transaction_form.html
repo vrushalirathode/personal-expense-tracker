@@ -1,0 +1,49 @@
+{% extends 'tracker/base.html' %}
+
+{% block title %}{{ page_title }} | Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card card-modern p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold mb-0">{{ page_title }}</h4>
+                <a href="{% url 'tracker:transaction_list' %}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </a>
+            </div>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>
+                {% endif %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-teal px-4 fw-semibold">{{ submit_label }}</button>
+                    <a href="{% url 'tracker:transaction_list' %}" class="btn btn-light">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{{ expense_cats|json_script:"expense-cats-data" }}
+{{ income_cats|json_script:"income-cats-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const expenseCats = JSON.parse(document.getElementById('expense-cats-data').textContent);
+    const incomeCats = JSON.parse(document.getElementById('income-cats-data').textContent);
+    setupCategorySwitcher('id_transaction_type', 'id_category', expenseCats, incomeCats);
+});
+</script>
+{% endblock %}

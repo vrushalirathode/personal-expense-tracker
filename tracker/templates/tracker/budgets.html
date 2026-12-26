@@ -1,0 +1,64 @@
+{% extends 'tracker/base.html' %}
+
+{% block title %}Budgets | Personal Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card card-modern p-4">
+            <h4 class="fw-bold mb-3">Set Monthly Budget</h4>
+            <p class="text-muted small">Set a spending limit for any month. Submitting an existing month updates its limit.</p>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-teal w-100 fw-semibold">Save Monthly Budget</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card card-modern p-4">
+            <h4 class="fw-bold mb-3">Your Monthly Budgets</h4>
+            {% if budget_rows %}
+                {% for row in budget_rows %}
+                <div class="border rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div>
+                            <span class="fw-bold fs-6">{{ row.month_name }} {{ row.obj.year }}</span>
+                            <span class="text-muted small ms-2">Limit: Rs. {{ row.obj.amount|floatformat:2 }}</span>
+                        </div>
+                        <form method="post" action="{% url 'tracker:budget_delete' row.obj.pk %}"
+                              onsubmit="return confirm('Delete this monthly budget?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <div class="progress mb-2" style="height: 10px;">
+                        <div class="progress-bar {% if row.is_over %}bg-danger{% elif row.percent >= 80 %}bg-warning{% else %}bg-success{% endif %}"
+                             style="width: {{ row.progress_width }}%;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>Spent: Rs. {{ row.spent|floatformat:2 }} ({{ row.percent }}%)</span>
+                        <span class="{% if row.remaining < 0 %}text-danger fw-semibold{% endif %}">
+                            Remaining: Rs. {{ row.remaining|floatformat:2 }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted mb-0">No monthly budgets configured yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
